@@ -10,6 +10,7 @@ Unlike app-specific sleep timers, **EepyTime** operates at the Android OS policy
 
 - **Deadline-Based Countdown + Exact Wakeup Alarm:** Survives backgrounding and Android Doze mode using wall-clock deadlines and `AlarmManager.setExactAndAllowWhileIdle()`.
 - **Live Persistent Notification:** Native Android countdown chronometer in the notification shade with 3 quick-action buttons (**Stop**, **Tidur Sekarang**, **+10 Menit**).
+- **Widget Layar Utama Android:** Mulai timer 15, 30, atau 60 menit dari layar utama; saat timer aktif, widget menampilkan hitung mundur dan tombol **+10 Menit**/**Stop**.
 - **Universal Media Mute & Auto-Restore:** Silences `STREAM_MUSIC` on completion (leaving morning alarms untouched) and automatically restores your saved volume upon unlocking (`ACTION_USER_PRESENT`).
 - **Force Screen-Lock (`DevicePolicyManager`):** Guided first-time onboarding, top-priority permission status banner, and one-tap permission revocation for easy uninstallation.
 - **Preset CRUD & Habit Analytics (SQLite):** Custom duration presets, reverse-chronological session history, and SQL-aggregated sleep timer metrics.
@@ -46,3 +47,5 @@ flutter analyze
 flutter test
 flutter run
 ```
+
+Untuk memakai widget, tekan lama area kosong di layar utama Android, buka menu **Widget**, lalu tambahkan widget **EepyTime**.

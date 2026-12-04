@@ -112,6 +112,21 @@ object NativeTimerManager {
         prefs(context).edit().putBoolean(KEY_TOAST_ENABLED, enabled).apply()
     }
 
+    fun getWidgetState(context: Context): EepyTimeWidgetState {
+        val p = prefs(context)
+        return EepyTimeWidgetState(
+            status = p.getString(KEY_TIMER_STATUS, "idle") ?: "idle",
+            deadlineMs = p.getLong(KEY_DEADLINE_MS, 0L),
+            pausedRemainingSeconds = p.getInt(KEY_PAUSED_REMAINING_SECONDS, 0),
+            presetLabel = p.getString(KEY_PRESET_LABEL, "Pilih Durasi / Preset")
+                ?: "Pilih Durasi / Preset"
+        )
+    }
+
+    fun updateWidgets(context: Context) {
+        EepyTimeWidgetProvider.updateAll(context)
+    }
+
     private fun showToastIfEnabled(context: Context, message: String) {
         if (!prefs(context).getBoolean(KEY_TOAST_ENABLED, true)) {
             return
@@ -398,6 +413,7 @@ object NativeTimerManager {
                 emptyMap()
             }
             notifyDartStateChanged(appCtx, "sleepFinished", extra)
+            updateWidgets(appCtx)
         }
 
         return handled
@@ -462,6 +478,7 @@ object NativeTimerManager {
         TimerForegroundService.startOrUpdate(appCtx)
         syncVolumeFadeLoop(appCtx)
         showToastIfEnabled(appCtx, "EepyTime dimulai: $presetLabel")
+        updateWidgets(appCtx)
     }
 
     fun pauseTimer(
@@ -483,6 +500,7 @@ object NativeTimerManager {
 
         cancelTimerAlarms(appCtx)
         TimerForegroundService.startOrUpdate(appCtx)
+        updateWidgets(appCtx)
     }
 
     fun stopTimer(context: Context, notifyDart: Boolean = false) {
@@ -505,6 +523,7 @@ object NativeTimerManager {
 
         cancelTimerAlarms(appCtx)
         TimerForegroundService.stop(appCtx)
+        updateWidgets(appCtx)
 
         if (notifyDart) {
             showToastIfEnabled(appCtx, "EepyTime dihentikan")
@@ -556,6 +575,7 @@ object NativeTimerManager {
                 mapOf("addedSeconds" to additionalSeconds)
             )
         }
+        updateWidgets(appCtx)
     }
 
     @Synchronized
@@ -604,6 +624,7 @@ object NativeTimerManager {
         // Pertahankan service dalam Mode Tidur Aktif agar deteksi buka kunci (bangun tidur)
         // dan pemulihan volume tetap berjalan 100% akurat semalaman.
         TimerForegroundService.startOrUpdate(appCtx)
+        updateWidgets(appCtx)
 
         showToastIfEnabled(
             appCtx,
