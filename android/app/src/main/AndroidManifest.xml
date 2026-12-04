@@ -65,6 +65,21 @@
             android:name=".TimerActionReceiver"
             android:enabled="true"
             android:exported="false" />
+
+        <receiver
+            android:name=".EepyTimeWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/eepy_time_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".EepyTimeWidgetActionReceiver"
+            android:exported="false" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

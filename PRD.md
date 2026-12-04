@@ -194,6 +194,13 @@
 
 3. **Tentang Aplikasi:** Informasi versi aplikasi, status izin sistem, dan tombol pintas untuk mencabut izin *Device Admin* dengan aman.
 
+### Modul 8: Widget Layar Utama Android
+
+1. **Mulai Cepat:** Widget layar utama menyediakan tombol untuk memulai timer 15, 30, atau 60 menit tanpa membuka aplikasi.
+2. **Status Timer:** Saat timer berjalan, widget menampilkan hitung mundur; saat dijeda, widget menampilkan sisa waktu.
+3. **Kontrol Aktif:** Widget menyediakan aksi **+10 Menit** dan **Stop** saat timer berjalan atau dijeda.
+4. **Sinkronisasi:** Status widget mengikuti perubahan timer native, termasuk saat timer selesai atau sesi tidur berakhir.
+
 
 
 ---
@@ -276,6 +283,8 @@ FASE 3: Antarmuka Utama, Kontrol Cepat & Manajemen Preset (Primary UI & Presets)
 Implementasi Banner Peringatan Izin Kunci Layar (prioritas tampilan pertama).
 
 Komponen UI Timer Utama, tombol aksi sekali ketuk (Redam Sekali Ketuk, Pulihkan Suara, Kunci Sekali Ketuk), serta daftar dan dialog tambah/hapus Preset Durasi.
+
+Implementasi widget layar utama Android untuk memulai timer dan mengontrol timer aktif.
 
 FASE 4: Riwayat Pemakaian, Analitik Kebiasaan & Pengaturan (History & Settings)
 
