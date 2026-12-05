@@ -649,6 +649,20 @@ object NativeTimerManager {
         )
     }
 
+    fun startScheduledSleep(context: Context) {
+        val appCtx = context.applicationContext
+        val p = prefs(appCtx)
+        val status = p.getString(KEY_TIMER_STATUS, "idle") ?: "idle"
+        if (status == "sleeping") return
+        if (status != "running" && status != "paused") {
+            p.edit()
+                .putString(KEY_TIMER_STATUS, "running")
+                .putInt(KEY_INITIAL_SECONDS, 0)
+                .putString(KEY_PRESET_LABEL, "Jadwal Tidur")
+                .apply()
+        }
+        completeTimerFromNative(appCtx)
+    }
     private fun recordPendingCompletion(
         context: Context,
         sessionKey: String,
@@ -1248,6 +1262,17 @@ class MainActivity : FlutterActivity() {
                     }
                     "getNativeTimerState" -> {
                         result.success(NativeTimerManager.getTimerState(this))
+                    }
+                    "setBedtimeSchedule" -> {
+                        val enabled = call.argument<Boolean>("enabled") ?: false
+                        val hour = call.argument<Int>("hour") ?: 22
+                        val minute = call.argument<Int>("minute") ?: 0
+                        val days = call.argument<List<Int>>("days") ?: listOf(1, 2, 3, 4, 5, 6, 7)
+                        BedtimeScheduler.save(this, enabled, hour, minute, days)
+                        result.success(BedtimeScheduler.toMap(this))
+                    }
+                    "getBedtimeSchedule" -> {
+                        result.success(BedtimeScheduler.toMap(this))
                     }
                     else -> {
                         result.notImplemented()

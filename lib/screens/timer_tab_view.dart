@@ -2,7 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
+import '../widgets/bedtime_presets_section.dart';
+import '../widgets/bedtime_schedule_card.dart';
 import '../controllers/timer_controller.dart';
 import '../models/preset_model.dart';
 
@@ -268,6 +269,22 @@ class _TimerTabViewState extends State<TimerTabView>
               // 3. MANAJEMEN PRESET DURASI (SQLITE)
               _buildPresetsSection(
                 colorScheme: colorScheme,
+                cardBgColor: cardBgColor,
+                cardBorderColor: cardBorderColor,
+              ),
+              const SizedBox(height: 28),
+
+              // 4. JADWAL TIDUR (ALARM JAM TERTENTU)
+              BedtimeScheduleCard(
+                controller: _controller,
+                cardBgColor: cardBgColor,
+                cardBorderColor: cardBorderColor,
+              ),
+              const SizedBox(height: 20),
+
+              // 5. PRESET JADWAL TIDUR (SQLITE)
+              BedtimePresetsSection(
+                controller: _controller,
                 cardBgColor: cardBgColor,
                 cardBorderColor: cardBorderColor,
               ),

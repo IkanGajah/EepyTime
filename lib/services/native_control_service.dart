@@ -305,6 +305,55 @@ class NativeControlService {
     }
   }
 
+  Future<Map<String, Object?>?> setBedtimeSchedule({
+    required bool enabled,
+    required int hour,
+    required int minute,
+    required List<int> days,
+  }) async {
+    try {
+      final Map<Object?, Object?>? raw =
+      await _channel.invokeMethod<Map<Object?, Object?>>(
+        'setBedtimeSchedule',
+        <String, Object>{
+          'enabled': enabled,
+          'hour': hour,
+          'minute': minute,
+          'days': days,
+        },
+      );
+      return _normalizeMap(raw);
+    } on PlatformException catch (e) {
+      debugPrint('setBedtimeSchedule PlatformException: ${e.message}');
+      return null;
+    } on MissingPluginException catch (e) {
+      debugPrint('setBedtimeSchedule MissingPluginException: ${e.message}');
+      return null;
+    }
+  }
+
+  Future<Map<String, Object?>?> getBedtimeSchedule() async {
+    try {
+      final Map<Object?, Object?>? raw = await _channel
+          .invokeMethod<Map<Object?, Object?>>('getBedtimeSchedule');
+      return _normalizeMap(raw);
+    } on PlatformException catch (e) {
+      debugPrint('getBedtimeSchedule PlatformException: ${e.message}');
+      return null;
+    } on MissingPluginException catch (e) {
+      debugPrint('getBedtimeSchedule MissingPluginException: ${e.message}');
+      return null;
+    }
+  }
+
+  Map<String, Object?>? _normalizeMap(Map<Object?, Object?>? raw) {
+    if (raw == null) return null;
+    final Map<String, Object?> normalized = <String, Object?>{};
+    raw.forEach((Object? key, Object? value) {
+      if (key is String) normalized[key] = value;
+    });
+    return normalized;
+  }
   /// Mengambil status timer & antrean penyelesaian sesi dari sisi native Android.
   Future<Map<String, Object?>?> getNativeTimerState() async {
     try {

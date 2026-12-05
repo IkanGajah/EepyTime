@@ -1,6 +1,6 @@
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
-
+import '../models/bedtime_preset_model.dart';
 import '../models/history_model.dart';
 import '../models/preset_model.dart';
 
@@ -12,11 +12,12 @@ class DatabaseHelper {
   factory DatabaseHelper() => instance;
 
   static const String _databaseName = 'eepy_time.db';
-  static const int _databaseVersion = 2;
+  static const int _databaseVersion = 3;
 
   static const String tablePresets = 'presets';
   static const String tableHistory = 'history';
   static const String tableSettings = 'settings';
+  static const String tableBedtimePresets = 'bedtime_presets';
 
   static Database? _database;
 
@@ -64,6 +65,56 @@ class DatabaseHelper {
         );
       }
     }
+
+    if (oldVersion < 3) {
+      await _createBedtimePresetsTable(db);
+      final Batch batch = db.batch();
+      _seedBedtimePresets(batch);
+      await batch.commit(noResult: true);
+    }
+  }
+
+  Future<void> _createBedtimePresetsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $tableBedtimePresets (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        label TEXT NOT NULL,
+        hour INTEGER NOT NULL,
+        minute INTEGER NOT NULL,
+        days TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )
+    ''');
+  }
+
+  void _seedBedtimePresets(Batch batch) {
+    final String nowIso = DateTime.now().toIso8601String();
+    final List<Map<String, dynamic>> defaults = <Map<String, dynamic>>[
+      <String, dynamic>{
+        'label': 'Tidur Awal (21:30)',
+        'hour': 21,
+        'minute': 30,
+        'days': '1,2,3,4,5,6,7',
+        'created_at': nowIso,
+      },
+      <String, dynamic>{
+        'label': 'Tidur Normal (22:00)',
+        'hour': 22,
+        'minute': 0,
+        'days': '1,2,3,4,5,6,7',
+        'created_at': nowIso,
+      },
+      <String, dynamic>{
+        'label': 'Tidur Larut (23:30)',
+        'hour': 23,
+        'minute': 30,
+        'days': '1,2,3,4,5,6,7',
+        'created_at': nowIso,
+      },
+    ];
+    for (final Map<String, dynamic> preset in defaults) {
+      batch.insert(tableBedtimePresets, preset);
+    }
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -97,8 +148,11 @@ class DatabaseHelper {
       )
     ''');
 
+    await _createBedtimePresetsTable(db);
+
     final String nowIso = DateTime.now().toIso8601String();
     final Batch batch = db.batch();
+    _seedBedtimePresets(batch);
 
     // 4 data preset bawaan sesuai PRD
     final List<Map<String, dynamic>> defaultPresets = <Map<String, dynamic>>[
@@ -179,6 +233,33 @@ class DatabaseHelper {
     final Database db = await database;
     return db.delete(
       tablePresets,
+      where: 'id = ?',
+      whereArgs: <Object>[id],
+    );
+  }
+
+  Future<List<BedtimePresetModel>> getBedtimePresets() async {
+    final Database db = await database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      tableBedtimePresets,
+      orderBy: 'hour ASC, minute ASC, id ASC',
+    );
+    return maps.map(BedtimePresetModel.fromMap).toList();
+  }
+
+  Future<int> insertBedtimePreset(BedtimePresetModel preset) async {
+    final Database db = await database;
+    return db.insert(
+      tableBedtimePresets,
+      preset.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<int> deleteBedtimePreset(int id) async {
+    final Database db = await database;
+    return db.delete(
+      tableBedtimePresets,
       where: 'id = ?',
       whereArgs: <Object>[id],
     );
