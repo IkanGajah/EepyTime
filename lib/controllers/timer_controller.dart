@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-
+import '../models/bedtime_preset_model.dart';
 import '../database/database_helper.dart';
 import '../models/history_model.dart';
 import '../models/preset_model.dart';
@@ -39,6 +39,12 @@ class TimerController extends ChangeNotifier with WidgetsBindingObserver {
   bool _isCompleting = false;
 
   List<PresetModel> _presets = <PresetModel>[];
+  List<BedtimePresetModel> _bedtimePresets = <BedtimePresetModel>[];
+  bool _bedtimeEnabled = false;
+  int _bedtimeHour = 22;
+  int _bedtimeMinute = 0;
+  Set<int> _bedtimeDays = <int>{1, 2, 3, 4, 5, 6, 7}; // 1 = Senin ... 7 = Minggu
+  DateTime? _bedtimeNextTrigger;
   List<HistoryModel> _historyList = <HistoryModel>[];
   Map<String, int> _habitSummary = const <String, int>{
     'totalSessions': 0,
@@ -78,6 +84,13 @@ class TimerController extends ChangeNotifier with WidgetsBindingObserver {
   bool get isInitialized => _isInitialized;
 
   List<PresetModel> get presets => List<PresetModel>.unmodifiable(_presets);
+  List<BedtimePresetModel> get bedtimePresets =>
+      List<BedtimePresetModel>.unmodifiable(_bedtimePresets);
+  bool get bedtimeEnabled => _bedtimeEnabled;
+  int get bedtimeHour => _bedtimeHour;
+  int get bedtimeMinute => _bedtimeMinute;
+  Set<int> get bedtimeDays => Set<int>.unmodifiable(_bedtimeDays);
+  DateTime? get bedtimeNextTrigger => _bedtimeNextTrigger;
   List<HistoryModel> get historyList =>
       List<HistoryModel>.unmodifiable(_historyList);
   Map<String, int> get habitSummary =>
@@ -119,6 +132,8 @@ class TimerController extends ChangeNotifier with WidgetsBindingObserver {
       loadSettings(),
       loadPresets(),
       loadHistoryAndSummary(),
+      loadBedtimeSchedule(),
+      loadBedtimePresets()
     ]);
 
     await syncWithNativeState();
@@ -131,6 +146,7 @@ class TimerController extends ChangeNotifier with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       checkAdminStatus();
       syncWithNativeState();
+      loadBedtimeSchedule();
       if (_timerStatus == TimerStatus.running) {
         _syncFromClock();
       }
@@ -259,6 +275,101 @@ class TimerController extends ChangeNotifier with WidgetsBindingObserver {
     final bool revoked = await _nativeControlService.revokeAdmin();
     await checkAdminStatus();
     return revoked;
+  }
+
+  Future<void> loadBedtimeSchedule() async {
+    final Map<String, Object?>? raw =
+    await _nativeControlService.getBedtimeSchedule();
+    _applyBedtimeMap(raw);
+    notifyListeners();
+  }
+
+  Future<void> updateBedtimeSchedule({
+    bool? enabled,
+    int? hour,
+    int? minute,
+    Set<int>? days,
+  }) async {
+    final Set<int> newDays = days ?? _bedtimeDays;
+    if (newDays.isEmpty) return;
+    _triggerHaptic();
+
+    _bedtimeEnabled = enabled ?? _bedtimeEnabled;
+    _bedtimeHour = hour ?? _bedtimeHour;
+    _bedtimeMinute = minute ?? _bedtimeMinute;
+    _bedtimeDays = Set<int>.of(newDays);
+    notifyListeners();
+
+    final Map<String, Object?>? result =
+    await _nativeControlService.setBedtimeSchedule(
+      enabled: _bedtimeEnabled,
+      hour: _bedtimeHour,
+      minute: _bedtimeMinute,
+      days: (_bedtimeDays.toList()..sort()),
+    );
+    _applyBedtimeMap(result);
+    notifyListeners();
+  }
+
+  void _applyBedtimeMap(Map<String, Object?>? raw) {
+    if (raw == null) return;
+    _bedtimeEnabled = raw['enabled'] == true;
+    _bedtimeHour = (raw['hour'] as num?)?.toInt() ?? _bedtimeHour;
+    _bedtimeMinute = (raw['minute'] as num?)?.toInt() ?? _bedtimeMinute;
+
+    final Object? rawDays = raw['days'];
+    if (rawDays is List<Object?>) {
+      final Set<int> parsed = rawDays
+          .whereType<num>()
+          .map((num d) => d.toInt())
+          .where((int d) => d >= 1 && d <= 7)
+          .toSet();
+      if (parsed.isNotEmpty) _bedtimeDays = parsed;
+    }
+
+    final int nextMs = (raw['nextTriggerMs'] as num?)?.toInt() ?? 0;
+    _bedtimeNextTrigger = (_bedtimeEnabled && nextMs > 0)
+        ? DateTime.fromMillisecondsSinceEpoch(nextMs)
+        : null;
+  }
+
+  Future<void> loadBedtimePresets() async {
+    _bedtimePresets = await _databaseHelper.getBedtimePresets();
+    notifyListeners();
+  }
+
+  Future<void> addBedtimePreset(
+      String label,
+      int hour,
+      int minute,
+      Set<int> days,
+      ) async {
+    if (label.trim().isEmpty || days.isEmpty) return;
+    _triggerHaptic();
+    await _databaseHelper.insertBedtimePreset(
+      BedtimePresetModel(
+        label: label.trim(),
+        hour: hour,
+        minute: minute,
+        days: Set<int>.of(days),
+        createdAt: DateTime.now().toIso8601String(),
+      ),
+    );
+    await loadBedtimePresets();
+  }
+
+  Future<void> removeBedtimePreset(int id) async {
+    _triggerHaptic();
+    await _databaseHelper.deleteBedtimePreset(id);
+    await loadBedtimePresets();
+  }
+
+  Future<void> applyBedtimePreset(BedtimePresetModel preset) {
+    return updateBedtimeSchedule(
+      hour: preset.hour,
+      minute: preset.minute,
+      days: preset.days,
+    );
   }
 
   Future<void> loadPresets() async {

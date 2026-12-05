@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 import '../controllers/timer_controller.dart';
 
 class SettingsTabView extends StatelessWidget {
