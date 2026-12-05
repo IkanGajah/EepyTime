@@ -225,9 +225,47 @@ class DatabaseHelper {
     );
   }
 
-  Future<int> clearHistory() async {
+  Future<int> deleteHistory(int id) async {
     final Database db = await database;
-    return db.delete(tableHistory);
+    return db.delete(
+      tableHistory,
+      where: 'id = ?',
+      whereArgs: <Object>[id],
+    );
+  }
+
+  Future<int> clearHistory({
+    void Function(int deletedCount, int totalCount)? onProgress,}) 
+    async {
+    final Database db = await database;
+    final List rows = await db.query(
+      tableHistory,
+      columns: <String>['id'],
+      orderBy: 'id DESC',
+    );
+
+    final int totalCount = rows.length;
+    int deletedCount = 0;
+
+    for (final Map<String, Object?> row in rows) {
+      final int? id = (row['id'] as num?)?.toInt();
+      if (id == null) {
+        continue;
+      }
+
+      final int affected = await db.delete(
+        tableHistory,
+        where: 'id = ?',
+        whereArgs: <Object>[id],
+      );
+
+      if (affected > 0) {
+        deletedCount += affected;
+        onProgress?.call(deletedCount, totalCount);
+      }
+    }
+
+    return deletedCount;
   }
 
   /// Menghitung ringkasan kebiasaan tidur berdasarkan waktu aktual antara

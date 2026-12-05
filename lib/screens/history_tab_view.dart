@@ -3,13 +3,23 @@ import 'package:flutter/material.dart';
 import '../controllers/timer_controller.dart';
 import '../models/history_model.dart';
 
-class HistoryTabView extends StatelessWidget {
+class HistoryTabView extends StatefulWidget {
   final TimerController controller;
 
   const HistoryTabView({
     super.key,
     required this.controller,
   });
+
+  @override
+  State<HistoryTabView> createState() => _HistoryTabViewState();
+}
+
+class _HistoryTabViewState extends State<HistoryTabView> {
+  bool _isClearing = false;
+  String? _clearingProgressText;
+
+  TimerController get controller => widget.controller;
 
   static const List<String> _monthNames = <String>[
     'Jan',
@@ -25,6 +35,172 @@ class HistoryTabView extends StatelessWidget {
     'Nov',
     'Des',
   ];
+
+  Future<void> _confirmDeleteSingleItem(
+    BuildContext context,
+    HistoryModel item,
+  ) async {
+    final int? itemId = item.id;
+    if (itemId == null) {
+      return;
+    }
+
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Text('Hapus Riwayat Ini?'),
+          content: Text(
+            'Sesi "${item.presetLabel}" (${_formatDateTime(item.executedAt)}) '
+            'akan dihapus dari riwayat tidur.',
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.redAccent,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Hapus'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !context.mounted) {
+      return;
+    }
+
+    try {
+      final bool deleted = await controller.deleteHistoryItem(itemId);
+      if (!context.mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            deleted
+                ? 'Riwayat "${item.presetLabel}" berhasil dihapus.'
+                : 'Riwayat tidak ditemukan.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (_) {
+      if (!context.mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Gagal menghapus riwayat.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  Future<void> _confirmClearHistory(BuildContext context) async {
+    if (_isClearing) {
+      return;
+    }
+
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Row(
+            children: <Widget>[
+              Icon(Icons.delete_sweep_outlined, color: Colors.redAccent),
+              SizedBox(width: 10),
+              Expanded(child: Text('Bersihkan Seluruh Riwayat?')),
+            ],
+          ),
+          content: const Text(
+            'Seluruh riwayat sesi tidur akan dihapus satu per satu dan '
+            'statistik ringkasan kebiasaan akan diperbarui.',
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.redAccent,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Hapus Semua'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) {
+      return;
+    }
+
+    setState(() {
+      _isClearing = true;
+      _clearingProgressText = 'Menyiapkan...';
+    });
+
+    int latestDeleted = 0;
+    int latestTotal = controller.historyList.length;
+
+    try {
+      latestDeleted = await controller.clearAllHistory(
+        onProgress: (int deletedCount, int totalCount) {
+          latestDeleted = deletedCount;
+          latestTotal = totalCount;
+          if (mounted) {
+            setState(() {
+              _clearingProgressText = 'Menghapus $deletedCount/$totalCount...';
+            });
+          }
+        },
+      );
+
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '$latestDeleted riwayat tidur berhasil dibersihkan.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (_) {
+      // Penghapusan tidak atomik: item yang sudah terhapus tetap terhapus.
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Proses terhenti: $latestDeleted dari $latestTotal riwayat '
+            'sudah terhapus.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isClearing = false;
+          _clearingProgressText = null;
+        });
+      }
+    }
+  }
 
   String _formatDateTime(String isoString) {
     final DateTime? parsed = DateTime.tryParse(isoString)?.toLocal();
@@ -97,53 +273,6 @@ class HistoryTabView extends StatelessWidget {
       parts.add('$seconds Detik');
     }
     return parts.join(' ');
-  }
-
-  Future<void> _confirmClearHistory(BuildContext context) async {
-    final bool? confirmed = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          title: const Row(
-            children: <Widget>[
-              Icon(Icons.delete_sweep_outlined, color: Colors.redAccent),
-              SizedBox(width: 10),
-              Expanded(child: Text('Bersihkan Seluruh Riwayat?')),
-            ],
-          ),
-          content: const Text(
-            'Seluruh riwayat sesi tidur dan statistik ringkasan kebiasaan akan '
-            'dihapus secara permanen dari penyimpanan lokal.',
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.redAccent,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Hapus Semua'),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (confirmed == true) {
-      await controller.clearAllHistory();
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Seluruh riwayat tidur berhasil dibersihkan.'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    }
   }
 
   void _showSessionDetailBottomSheet(
@@ -386,14 +515,25 @@ class HistoryTabView extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (history.isNotEmpty)
+                  if (history.isNotEmpty || _isClearing)
                     TextButton.icon(
                       style: TextButton.styleFrom(
                         foregroundColor: Colors.redAccent,
                       ),
-                      onPressed: () => _confirmClearHistory(context),
-                      icon: const Icon(Icons.delete_sweep_outlined, size: 18),
-                      label: const Text('Bersihkan'),
+                      onPressed:
+                          _isClearing ? null : () => _confirmClearHistory(context),
+                      icon: _isClearing
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.delete_sweep_outlined, size: 18),
+                      label: Text(
+                        _isClearing
+                            ? (_clearingProgressText ?? 'Menghapus...')
+                            : 'Bersihkan',
+                      ),
                     ),
                 ],
               ),
@@ -571,9 +711,30 @@ class HistoryTabView extends StatelessWidget {
                                   ],
                                 ),
                               ),
-                              Icon(
-                                Icons.chevron_right_rounded,
-                                color: colorScheme.onSurfaceVariant,
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  if (item.id != null)
+                                    IconButton(
+                                      tooltip: 'Hapus riwayat',
+                                      visualDensity: VisualDensity.compact,
+                                      icon: Icon(
+                                        Icons.delete_outline_rounded,
+                                        color: colorScheme.onSurfaceVariant,
+                                        size: 20,
+                                      ),
+                                      onPressed: _isClearing
+                                          ? null
+                                          : () => _confirmDeleteSingleItem(
+                                                context,
+                                                item,
+                                              ),
+                                    ),
+                                  Icon(
+                                    Icons.chevron_right_rounded,
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ],
                               ),
                             ],
                           ),

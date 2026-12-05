@@ -292,10 +292,27 @@ class TimerController extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
-  Future<void> clearAllHistory() async {
+  Future<bool> deleteHistoryItem(int id) async {
     _triggerHaptic();
-    await _databaseHelper.clearHistory();
-    await loadHistoryAndSummary();
+    try {
+      final int deleted = await _databaseHelper.deleteHistory(id);
+      return deleted > 0;
+    } finally {
+      await loadHistoryAndSummary();
+    }
+  }
+
+  Future<int> clearAllHistory({
+    void Function(int deletedCount, int totalCount)? onProgress,
+  }) async {
+    _triggerHaptic();
+    try {
+      return await _databaseHelper.clearHistory(
+        onProgress: onProgress,
+      );
+    } finally {
+      await loadHistoryAndSummary();
+    }
   }
 
   Future<void> loadSettings() async {
