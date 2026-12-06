@@ -68,11 +68,11 @@ class SettingsTabView extends StatelessWidget {
       listenable: controller,
       builder: (BuildContext context, Widget? _) {
         final ColorScheme colorScheme = Theme.of(context).colorScheme;
-        final bool isPitchBlack = controller.isPitchBlack;
-        final Color cardBgColor = isPitchBlack
+        final bool isDarkMode = controller.isDarkMode;
+        final Color cardBgColor = isDarkMode
             ? const Color(0xFF0A0A0A)
             : colorScheme.surfaceContainerLow;
-        final Color cardBorderColor = isPitchBlack
+        final Color cardBorderColor = isDarkMode
             ? Colors.white24
             : colorScheme.outlineVariant.withValues(alpha: 0.4);
 
@@ -98,22 +98,25 @@ class SettingsTabView extends StatelessWidget {
                 child: Column(
                   children: <Widget>[
                     SwitchListTile(
+                      key: const Key('theme-mode-switch'),
                       secondary: Icon(
-                        Icons.contrast_rounded,
+                        isDarkMode
+                            ? Icons.dark_mode_rounded
+                            : Icons.light_mode_rounded,
                         color: colorScheme.primary,
                       ),
                       title: const Text(
-                        'Mode AMOLED Pitch Black',
+                        'Mode Gelap (AMOLED Pitch Black)',
                         style: TextStyle(fontWeight: FontWeight.w600),
                       ),
                       subtitle: const Text(
-                        'Menggunakan latar belakang hitam murni (#000000) untuk '
-                        'menghemat daya baterai di layar OLED pada malam hari.',
+                        'Aktifkan tema gelap dengan latar hitam murni (#000000), '
+                        'atau nonaktifkan untuk memakai tema terang.',
                         style: TextStyle(fontSize: 12.5),
                       ),
-                      value: controller.isPitchBlack,
+                      value: isDarkMode,
                       onChanged: (bool val) {
-                        controller.togglePitchBlackMode(val);
+                        controller.toggleDarkMode(val);
                       },
                     ),
                   ],
@@ -251,8 +254,12 @@ class SettingsTabView extends StatelessWidget {
                           ? 'Aktif (Siap Mengunci Layar)'
                           : 'Belum Aktif (Hanya Peredam Suara)',
                       valueColor: controller.isAdminActive
-                          ? Colors.tealAccent.shade400
-                          : Colors.amber.shade400,
+                          ? (isDarkMode
+                              ? Colors.tealAccent.shade400
+                              : Colors.teal.shade800)
+                          : (isDarkMode
+                              ? Colors.amber.shade400
+                              : Colors.amber.shade900),
                     ),
                     const SizedBox(height: 18),
                     if (!controller.isAdminActive)
