@@ -185,7 +185,7 @@ class DatabaseHelper {
     // Nilai awal pengaturan sesuai PRD
     batch.insert(
       tableSettings,
-      <String, dynamic>{'key': 'pitch_black_mode', 'value': 'false'},
+      <String, dynamic>{'key': 'dark_mode', 'value': 'true'},
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
     batch.insert(

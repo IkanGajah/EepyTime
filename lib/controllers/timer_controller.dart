@@ -30,7 +30,7 @@ class TimerController extends ChangeNotifier with WidgetsBindingObserver {
 
   bool _isAdminActive = false;
   bool _isMuted = false;
-  bool _isPitchBlack = false;
+  bool _isDarkMode = true;
   bool _isHapticEnabled = true;
   bool _isToastEnabled = true;
   bool _hasCompletedOnboarding = false;
@@ -77,7 +77,7 @@ class TimerController extends ChangeNotifier with WidgetsBindingObserver {
       _timerStatus == TimerStatus.running &&
       _remainingSeconds > 0 &&
       _remainingSeconds <= 20;
-  bool get isPitchBlack => _isPitchBlack;
+  bool get isDarkMode => _isDarkMode;
   bool get isHapticEnabled => _isHapticEnabled;
   bool get isToastEnabled => _isToastEnabled;
   bool get hasCompletedOnboarding => _hasCompletedOnboarding;
@@ -427,8 +427,7 @@ class TimerController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> loadSettings() async {
-    final String? pitchBlackVal =
-        await _databaseHelper.getSetting('pitch_black_mode');
+    final String? darkModeVal = await _databaseHelper.getSetting('dark_mode');
     final String? hapticVal =
         await _databaseHelper.getSetting('haptic_feedback');
     final String? toastVal =
@@ -436,7 +435,7 @@ class TimerController extends ChangeNotifier with WidgetsBindingObserver {
     final String? onboardingVal =
         await _databaseHelper.getSetting('onboarding_completed');
 
-    _isPitchBlack = pitchBlackVal == 'true';
+    _isDarkMode = darkModeVal != 'false';
     _isHapticEnabled = hapticVal != 'false';
     _isToastEnabled = toastVal != 'false';
     _hasCompletedOnboarding = onboardingVal == 'true';
@@ -450,12 +449,12 @@ class TimerController extends ChangeNotifier with WidgetsBindingObserver {
     await _databaseHelper.updateSetting('onboarding_completed', 'true');
   }
 
-  Future<void> togglePitchBlackMode(bool enabled) async {
-    _isPitchBlack = enabled;
+  Future<void> toggleDarkMode(bool enabled) async {
+    _isDarkMode = enabled;
     notifyListeners();
     _triggerHaptic();
     await _databaseHelper.updateSetting(
-      'pitch_black_mode',
+      'dark_mode',
       enabled ? 'true' : 'false',
     );
   }
