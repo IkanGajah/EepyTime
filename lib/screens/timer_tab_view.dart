@@ -238,11 +238,11 @@ class _TimerTabViewState extends State<TimerTabView>
       listenable: _controller,
       builder: (BuildContext context, Widget? _) {
         final ColorScheme colorScheme = Theme.of(context).colorScheme;
-        final bool isPitchBlack = _controller.isPitchBlack;
-        final Color cardBgColor = isPitchBlack
+        final bool isDarkMode = _controller.isDarkMode;
+        final Color cardBgColor = isDarkMode
             ? const Color(0xFF0A0A0A)
             : colorScheme.surfaceContainerLow;
-        final Color cardBorderColor = isPitchBlack
+        final Color cardBorderColor = isDarkMode
             ? Colors.white24
             : colorScheme.outlineVariant.withValues(alpha: 0.4);
 
@@ -296,14 +296,19 @@ class _TimerTabViewState extends State<TimerTabView>
   }
 
   Widget _buildAdminStatusBanner(ColorScheme colorScheme) {
+    final bool dark = colorScheme.brightness == Brightness.dark;
     if (!_controller.isAdminActive) {
+      final Color warningTextColor =
+          dark ? Colors.amber.shade200 : Colors.amber.shade900;
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.amber.shade900.withValues(alpha: 0.25),
+          color: dark
+              ? Colors.amber.shade900.withValues(alpha: 0.25)
+              : Colors.amber.shade50,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: Colors.amber.shade600,
+            color: dark ? Colors.amber.shade600 : Colors.amber.shade800,
             width: 1.4,
           ),
         ),
@@ -314,7 +319,7 @@ class _TimerTabViewState extends State<TimerTabView>
               children: <Widget>[
                 Icon(
                   Icons.warning_amber_rounded,
-                  color: Colors.amber.shade400,
+                  color: dark ? Colors.amber.shade400 : Colors.amber.shade800,
                   size: 26,
                 ),
                 const SizedBox(width: 10),
@@ -324,7 +329,7 @@ class _TimerTabViewState extends State<TimerTabView>
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 15,
-                      color: Colors.amber.shade200,
+                      color: warningTextColor,
                     ),
                   ),
                 ),
@@ -332,7 +337,7 @@ class _TimerTabViewState extends State<TimerTabView>
                   onPressed: _showUninstallGuideDialog,
                   icon: Icon(
                     Icons.help_outline,
-                    color: Colors.amber.shade200,
+                    color: warningTextColor,
                     size: 20,
                   ),
                   tooltip: 'Panduan Izin Device Admin',
@@ -347,7 +352,9 @@ class _TimerTabViewState extends State<TimerTabView>
               style: TextStyle(
                 fontSize: 13,
                 height: 1.4,
-                color: Colors.amber.shade100.withValues(alpha: 0.9),
+                color: dark
+                    ? Colors.amber.shade100.withValues(alpha: 0.9)
+                    : Colors.amber.shade900,
               ),
             ),
             const SizedBox(height: 12),
@@ -355,8 +362,9 @@ class _TimerTabViewState extends State<TimerTabView>
               width: double.infinity,
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  backgroundColor: Colors.amber.shade600,
-                  foregroundColor: Colors.black,
+                  backgroundColor:
+                      dark ? Colors.amber.shade600 : Colors.amber.shade800,
+                  foregroundColor: dark ? Colors.black : Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
                 onPressed: () async {
@@ -377,17 +385,21 @@ class _TimerTabViewState extends State<TimerTabView>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.teal.shade900.withValues(alpha: 0.25),
+        color: dark
+            ? Colors.teal.shade900.withValues(alpha: 0.25)
+            : Colors.teal.shade50,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: Colors.tealAccent.shade700.withValues(alpha: 0.6),
+          color: dark
+              ? Colors.tealAccent.shade700.withValues(alpha: 0.6)
+              : Colors.teal.shade700,
         ),
       ),
       child: Row(
         children: <Widget>[
           Icon(
             Icons.verified_user_rounded,
-            color: Colors.tealAccent.shade400,
+            color: dark ? Colors.tealAccent.shade400 : Colors.teal.shade800,
             size: 20,
           ),
           const SizedBox(width: 10),
@@ -471,10 +483,16 @@ class _TimerTabViewState extends State<TimerTabView>
                     ? 'FADE-OUT AUDIO'
                     : (_controller.isMuted ? 'AUDIO TEREDAM' : 'AUDIO NORMAL'),
                 color: _controller.isFadingOut
-                    ? Colors.amberAccent.shade400
+                    ? (colorScheme.brightness == Brightness.dark
+                        ? Colors.amberAccent.shade400
+                        : Colors.amber.shade900)
                     : (_controller.isMuted
-                        ? Colors.redAccent
-                        : Colors.tealAccent.shade400),
+                        ? (colorScheme.brightness == Brightness.dark
+                            ? Colors.redAccent
+                            : Colors.red.shade700)
+                        : (colorScheme.brightness == Brightness.dark
+                            ? Colors.tealAccent.shade400
+                            : Colors.teal.shade800)),
               ),
             ],
           ),

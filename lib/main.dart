@@ -8,14 +8,6 @@ import 'screens/timer_tab_view.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: Colors.black,
-      systemNavigationBarIconBrightness: Brightness.light,
-    ),
-  );
   runApp(const EepyTimeApp());
 }
 
@@ -53,41 +45,39 @@ class _EepyTimeAppState extends State<EepyTimeApp> {
     super.dispose();
   }
 
-  ThemeData _buildTheme(bool isPitchBlack) {
-    final ColorScheme baseDarkScheme = ColorScheme.fromSeed(
+  ThemeData _buildTheme({required bool dark}) {
+    final ColorScheme baseScheme = ColorScheme.fromSeed(
       seedColor: const Color(0xFF6366F1),
-      brightness: Brightness.dark,
+      brightness: dark ? Brightness.dark : Brightness.light,
     );
 
-    final ColorScheme effectiveScheme = isPitchBlack
-        ? baseDarkScheme.copyWith(
+    final ColorScheme effectiveScheme = dark
+        ? baseScheme.copyWith(
             surface: Colors.black,
             surfaceContainerLowest: Colors.black,
             surfaceContainerLow: const Color(0xFF0A0A0A),
             surfaceContainer: const Color(0xFF101010),
             surfaceContainerHigh: const Color(0xFF161616),
           )
-        : baseDarkScheme;
+        : baseScheme;
 
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: dark ? Brightness.dark : Brightness.light,
       colorScheme: effectiveScheme,
       scaffoldBackgroundColor:
-          isPitchBlack ? Colors.black : effectiveScheme.surface,
-      canvasColor: isPitchBlack ? Colors.black : effectiveScheme.surface,
+          dark ? Colors.black : effectiveScheme.surface,
+      canvasColor: dark ? Colors.black : effectiveScheme.surface,
       appBarTheme: AppBarTheme(
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 0,
-        backgroundColor:
-            isPitchBlack ? Colors.black : effectiveScheme.surface,
+        backgroundColor: dark ? Colors.black : effectiveScheme.surface,
         foregroundColor: effectiveScheme.onSurface,
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: isPitchBlack
-            ? const Color(0xFF050505)
-            : effectiveScheme.surfaceContainerLow,
+        backgroundColor:
+            dark ? const Color(0xFF050505) : effectiveScheme.surfaceContainer,
         indicatorColor: effectiveScheme.primaryContainer,
         labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>(
           (Set<WidgetState> states) {
@@ -113,9 +103,25 @@ class _EepyTimeAppState extends State<EepyTimeApp> {
         return MaterialApp(
           title: 'EepyTime',
           debugShowCheckedModeBanner: false,
-          themeMode: ThemeMode.dark,
-          darkTheme: _buildTheme(_controller.isPitchBlack),
-          theme: _buildTheme(_controller.isPitchBlack),
+          themeMode:
+              _controller.isDarkMode ? ThemeMode.dark : ThemeMode.light,
+          darkTheme: _buildTheme(dark: true),
+          theme: _buildTheme(dark: false),
+          builder: (BuildContext context, Widget? child) {
+            final bool dark = _controller.isDarkMode;
+            return AnnotatedRegion<SystemUiOverlayStyle>(
+              value: SystemUiOverlayStyle(
+                statusBarColor: Colors.transparent,
+                statusBarIconBrightness:
+                    dark ? Brightness.light : Brightness.dark,
+                systemNavigationBarColor:
+                    dark ? Colors.black : const Color(0xFFF5F5F5),
+                systemNavigationBarIconBrightness:
+                    dark ? Brightness.light : Brightness.dark,
+              ),
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
           home: MainHomeScreen(controller: _controller),
         );
       },
@@ -232,7 +238,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
-    final bool isPitchBlack = widget.controller.isPitchBlack;
+    final bool isDarkMode = widget.controller.isDarkMode;
 
     return Scaffold(
       appBar: AppBar(
@@ -289,7 +295,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
           preferredSize: const Size.fromHeight(1),
           child: Divider(
             height: 1,
-            color: isPitchBlack
+            color: isDarkMode
                 ? Colors.white12
                 : colorScheme.outlineVariant.withValues(alpha: 0.3),
           ),
@@ -307,7 +313,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         decoration: BoxDecoration(
           border: Border(
             top: BorderSide(
-              color: isPitchBlack
+              color: isDarkMode
                   ? Colors.white12
                   : colorScheme.outlineVariant.withValues(alpha: 0.3),
             ),

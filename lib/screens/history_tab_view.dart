@@ -151,7 +151,7 @@ class HistoryTabView extends StatelessWidget {
     HistoryModel session,
   ) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
-    final bool isPitchBlack = controller.isPitchBlack;
+    final bool isDarkMode = controller.isDarkMode;
     final int? sleepSec = session.sleepDurationSeconds;
     final bool hasSleepDuration = sleepSec != null && sleepSec > 0;
     final bool hasWakeTime =
@@ -160,8 +160,7 @@ class HistoryTabView extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor:
-          isPitchBlack ? const Color(0xFF0D0D0D) : colorScheme.surface,
+      backgroundColor: isDarkMode ? Colors.black : colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -212,7 +211,9 @@ class HistoryTabView extends StatelessWidget {
                               : session.presetLabel,
                           style: TextStyle(
                             fontSize: 12.5,
-                            color: Colors.tealAccent.shade400,
+                            color: colorScheme.brightness == Brightness.dark
+                                ? Colors.tealAccent.shade400
+                                : Colors.teal.shade800,
                           ),
                         ),
                       ],
@@ -236,7 +237,11 @@ class HistoryTabView extends StatelessWidget {
                     ? '${_formatFullDuration(sleepSec)} (${TimerController.formatDuration(sleepSec)})'
                     : 'Belum tercatat (sesi lama)',
                 valueColor:
-                    hasSleepDuration ? Colors.tealAccent.shade400 : null,
+                    hasSleepDuration
+                        ? (colorScheme.brightness == Brightness.dark
+                            ? Colors.tealAccent.shade400
+                            : Colors.teal.shade800)
+                        : null,
               ),
               const SizedBox(height: 12),
               _DetailRow(
@@ -275,11 +280,11 @@ class HistoryTabView extends StatelessWidget {
       listenable: controller,
       builder: (BuildContext context, Widget? _) {
         final ColorScheme colorScheme = Theme.of(context).colorScheme;
-        final bool isPitchBlack = controller.isPitchBlack;
-        final Color cardBgColor = isPitchBlack
+        final bool isDarkMode = controller.isDarkMode;
+        final Color cardBgColor = isDarkMode
             ? const Color(0xFF0A0A0A)
             : colorScheme.surfaceContainerLow;
-        final Color cardBorderColor = isPitchBlack
+        final Color cardBorderColor = isDarkMode
             ? Colors.white24
             : colorScheme.outlineVariant.withValues(alpha: 0.4);
 
